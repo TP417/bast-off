@@ -85,7 +85,7 @@ class Game {
     this.engine.overlay.visible = this.state === 'run'; this.sky.update(this.engine.camera); this.engine.render(); if (this.wantShot || (this.state === 'run' && this.run?.phase === 'play' && !this.shotCv.width && this.run.f > .1)) { this.wantShot = false; const c = this.shotCv, h = Math.min(900, this.engine.H); c.height = h; c.width = Math.round(h * this.engine.W / this.engine.H); c.getContext('2d').drawImage(this.canvas, 0, 0, c.width, c.height); }
   }
   loop(t) {
-    requestAnimationFrame(this.loop); const ms = Math.max(1, t - this.t0); this.t0 = t; if (this.manual || this.state === 'pause' || this.engine.lost || (this.busy && this.wipe >= 1)) return; if (this.state === 'results') { this.draw(Math.min(.05, ms / 1000)); return; } this.step(ms / 1000); this.draw(Math.min(.05, ms / 1000)); if (!this.busy) this.engine.adapt(ms);
+    requestAnimationFrame(this.loop); const ms = Math.max(1, t - this.t0); this.t0 = t; if (this.manual || this.state === 'pause' || this.engine.lost || (this.busy && this.wipe >= 1)) return; if (this.state === 'results') { this.audio.pulse(); this.draw(Math.min(.05, ms / 1000)); return; } this.step(ms / 1000); this.draw(Math.min(.05, ms / 1000)); if (!this.busy) this.engine.adapt(ms);
   }
 }
 const fail = (m) => { document.body.innerHTML = ''; const p = document.createElement('p'); p.style.cssText = 'padding:12vh 8vw;font-size:24px;max-width:700px'; p.textContent = m; document.body.append(p); };
