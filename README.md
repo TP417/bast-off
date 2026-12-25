@@ -12,7 +12,7 @@ npm run test:play    # plays the real game in headless Chromium (needs Playwrigh
 
 | | Keyboard | Phone |
 |---|---|---|
-| Steer | Arrow keys or WASD | Tilt, or drag on the left |
+| Steer | Arrow keys or WASD | Drag on the left |
 | Lock on, then lash | Hold and release Space | Hold and release a finger |
 | Overdrive | Shift | Boost button |
 | Pause, mute | P, M | Pause button |

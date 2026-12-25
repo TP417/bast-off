@@ -1,8 +1,12 @@
 # Hosting
 
-`game/` is a static site. Upload the folder to any host with HTTPS (phones only expose the gyroscope over HTTPS). Nothing needs building.
+`game/` is a static site. Upload the folder to any host with HTTPS (phones only expose motion sensors over HTTPS). Nothing needs building.
 
 Set `shareUrl` in `game/config.js` to the public address so challenge links always point there.
+
+## Tilt steering
+
+Off by default: phones steer by dragging. Set `tilt: true` in `game/config.js` to offer it. On claude.ai the page must also declare the `motion` capability, and public sharing may then be refused.
 
 ## Shared ranks
 

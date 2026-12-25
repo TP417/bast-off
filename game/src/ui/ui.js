@@ -1,4 +1,5 @@
 // All DOM. The game pushes state in; user intent comes out through `on`.
+import { CONFIG } from '../../config.js';
 import { U, clamp } from '../gfx/shared.js';
 import { FINDS, rankFor } from '../content/facts.js';
 import { WORLDS, byId } from '../worlds/index.js';
@@ -62,7 +63,7 @@ export class UI {
   opts() {
     const s = this.g.save.d.set, box = $('opts'), ch = () => { this.g.save.put(); this.on.set?.(); }; const row = (n, i) => { const l = el('label'); l.append(el('span', '', n), i); box.append(l); }; box.replaceChildren();
     const rg = (k, n, a, b) => { const i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = .05; i.value = s[k]; i.id = 'o-' + k; i.oninput = () => { s[k] = +i.value; ch(); }; row(n, i); }; const cb = (k, n) => { const i = el('input'); i.type = 'checkbox'; i.checked = s[k]; i.id = 'o-' + k; i.onchange = () => { s[k] = i.checked; ch(); }; row(n, i); }; const sel = (k, n, o) => { const i = el('select'); i.id = 'o-' + k; for (const [v, t] of o) { const q = el('option', '', t); q.value = v; i.append(q); } i.value = s[k]; i.onchange = () => { s[k] = i.value; ch(); }; row(n, i); };
-    rg('music', 'Music', 0, 1); rg('sfx', 'Sound effects', 0, 1); cb('muted', 'Mute everything'); rg('sens', 'Tilt sensitivity', .5, 2); cb('invert', 'Invert up and down'); sel('control', 'Phone steering', [['auto', 'Tilt'], ['drag', 'Drag']]); sel('quality', 'Picture quality', [['auto', 'Automatic'], ['0', 'Fast'], ['1', 'Balanced'], ['2', 'Best']]); cb('calm', 'Calm mode (less motion and flashing)');
+    rg('music', 'Music', 0, 1); rg('sfx', 'Sound effects', 0, 1); cb('muted', 'Mute everything'); if (CONFIG.tilt) rg('sens', 'Tilt sensitivity', .5, 2); cb('invert', 'Invert up and down'); if (CONFIG.tilt) sel('control', 'Phone steering', [['auto', 'Tilt'], ['drag', 'Drag']]); sel('quality', 'Picture quality', [['auto', 'Automatic'], ['0', 'Fast'], ['1', 'Balanced'], ['2', 'Best']]); cb('calm', 'Calm mode (less motion and flashing)');
   }
 }
 export { fmt, today, U };

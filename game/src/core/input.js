@@ -1,5 +1,5 @@
 // Unified steering: arrow keys / WASD, phone tilt, or touch-drag. Output is x,y in -1..1 plus lock + boost.
-import { clamp } from '../gfx/shared.js';
+import { clamp } from '../gfx/shared.js'; import { CONFIG } from '../../config.js';
 
 const RAD = Math.PI / 180;
 /** Gravity direction in *screen* space from DeviceOrientation angles. Pure, so it is unit-tested. */
@@ -16,7 +16,7 @@ export class Input {
   constructor(el) {
     this.x = this.y = 0; this.lock = false; this.boost = false; this.keys = new Set(); this.mode = 'keys';
     this.tilt = { on: false, seen: 0, roll: 0, pitch: 0, r0: 0, p0: 0, need: true }; this.sens = 1; this.invert = false; this.enabled = false;
-    this.stick = null; this.lockIds = new Set(); this.onPause = this.onAny = this.onMute = null; this.bot = null; this.perm = window.claude?.use?.('permissions') || null; // asked for early: it can take a moment to arrive
+    this.stick = null; this.lockIds = new Set(); this.onPause = this.onAny = this.onMute = null; this.bot = null; this.perm = CONFIG.tilt && window.claude?.use?.('permissions') || null; // asked for early: it can take a moment to arrive
     const map = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'k', KeyZ: 'k', ShiftLeft: 'b', ShiftRight: 'b', KeyX: 'b' };
     addEventListener('keydown', e => {
       if (e.target instanceof HTMLInputElement) return;

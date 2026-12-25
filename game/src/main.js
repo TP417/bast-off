@@ -13,7 +13,7 @@ class Game {
   constructor() {
     this.save = new Save(); if (matchMedia('(prefers-reduced-motion: reduce)').matches && !this.save.d.runs) this.save.d.set.calm = true;
     this.canvas = $('gl'); this.engine = new Engine(this.canvas); this.sky = makeSky(); this.engine.scene.add(this.sky.mesh, this.engine.camera); this.input = new Input(this.canvas); this.audio = new Audio(); this.fx = new FX(this.engine); this.engine.scene.add(this.fx.group); this.boards = new Boards(this.save); this.ui = new UI(this); this.logo = new Logo(); this.engine.camera.add(this.logo.group);
-    this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('kb', !this.touch); this.state = 'load'; this.run = null; this.wipeT = 1; this.wipe = 1; this.shotCv = document.createElement('canvas'); this.rival = parseChallenge(location.hash); this.busy = false; this.applySet();
+    this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('kb', !this.touch); $('bCentre').hidden = !CONFIG.tilt; this.state = 'load'; this.run = null; this.wipeT = 1; this.wipe = 1; this.shotCv = document.createElement('canvas'); this.rival = parseChallenge(location.hash); this.busy = false; this.applySet();
     this.engine.onTier = () => this.run?.world.setDensity(); this.engine.onResize = (w, h) => { this.logo.layout(w / h); this.run?.cock.resize(w / h); };
   }
   applySet() { const s = this.save.d.set; this.audio.setMuted(s.muted); this.audio.setVol('music', s.music); this.audio.setVol('sfx', s.sfx); this.input.sens = s.sens; this.input.invert = s.invert; const q = s.quality; if (q !== this._q) { this._q = q; this.engine.auto = q === 'auto'; if (q !== 'auto') this.engine.setTier(+q); } }
@@ -37,7 +37,7 @@ class Game {
     const w = WORLDS.slice(0, d.open).find(w => !d.best[w.meta.id]) || WORLDS[d.open - 1]; this.begin(w.meta.id);
   }
   async begin(id, o = {}) {
-    this.audio.unlock(); this.pending = [id, o]; if (this.touch && this.save.d.set.control === 'auto' && !this.input.tiltLive && !this.askedTilt) { this.ui.show('ready'); return; }
+    this.audio.unlock(); this.pending = [id, o]; if (CONFIG.tilt && this.touch && this.save.d.set.control === 'auto' && !this.input.tiltLive && !this.askedTilt) { this.ui.show('ready'); return; }
     this.last = { id, o: { ...o, from: 0, score: 0 } }; const W = byId(id); this.token = null; this.boards.start(id).then(t => { this.token = t; });
     await this.curtain(async () => {
       this.ui.show(null); this.logo.group.visible = false; this.clear(); this.input.bot = this.autoplay ? makeBot(this) : null; const seed = o.daily ? +today() : (id.charCodeAt(0) * 131 + 7);
