@@ -1,0 +1,11 @@
+name = "bast-off-ranks"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+[vars]
+# Comma-separated list of sites allowed to call the API.
+ORIGINS = "https://your-game-domain.example"
+[[d1_databases]]
+binding = "DB"
+database_name = "bast-off"
+database_id = "replace-with-the-id-wrangler-prints"
+# Then: wrangler secret put SECRET   (any long random string)

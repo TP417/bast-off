@@ -1,0 +1,5 @@
+// Deployment settings. Safe to be public: no secrets belong here.
+export const CONFIG = {
+  api: '',        // URL of server/worker.js if you deploy it, e.g. 'https://bastoff-scores.example.workers.dev'
+  shareUrl: '',   // canonical public URL used by "Challenge a friend"; blank = this page's own address
+};

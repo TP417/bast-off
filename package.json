@@ -1,0 +1,13 @@
+{
+  "name": "bast-off",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A first-person arcade ride through everything industrial hemp becomes.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/unit.test.mjs tests/worker.test.mjs",
+    "test:play": "node tests/play.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
