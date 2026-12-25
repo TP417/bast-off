@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BAST OFF</title>
+<meta name="claude:search" content="BAST OFF is a first-person 3D arcade game about industrial hemp that runs in the browser. You fly and drive through six worlds, from a dawn field to a decorticator, a giant loom, a hempcrete city and a plastic-choked ocean, shooting plastic waste, threading machinery and collecting field notes. Steer with arrow keys or by dragging on a phone, chase a score and climb the leaderboard. A rail shooter and racing game with sourced facts.">
+<meta name="description" content="Fly, drive and blast through everything hemp becomes. A first-person arcade ride in your browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#160c08">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.core.min.js"><link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body class="boot">
+<canvas id="gl" aria-label="Game view"></canvas>
+
+<div id="hud" class="hud" hidden>
+  <div class="tl"><div id="score" class="num">0</div><div class="multi"><b id="mult">×1</b><i><s id="chain"></s></i></div></div>
+  <div class="tc"><div class="line"><span id="prog"></span><em id="rival" hidden></em></div></div>
+  <button id="bPause" class="ico" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></svg></button>
+  <svg id="rope" class="rope" viewBox="0 0 150 34" aria-label="Strands left"></svg>
+  <button id="bOver" class="over" aria-label="Overdrive"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle id="ovR" cx="50" cy="50" r="42" pathLength="100"/></svg><span id="ovT">Boost</span></button>
+  <div id="stick"><i></i></div>
+  <div id="q" class="q" hidden></div><div id="boss" class="boss" hidden><b></b><i><s></s></i></div>
+  <div id="call" class="call"></div><div id="find" class="find" hidden><b></b><p></p></div><div id="cap" class="cap" hidden><b></b><p></p></div><div id="pops"></div>
+</div>
+<div id="card" class="card" hidden><h2></h2><p class="k"></p><p class="b"></p><p id="keys"></p></div>
+
+<main id="ui">
+  <section id="load" class="scr load"><p>Spinning thread…</p><i><s id="bar"></s></i></section>
+
+  <section id="title" class="scr title" hidden>
+    <h1 class="vh">BAST OFF</h1>
+    <claude-share class="share"></claude-share>
+    <div class="foot">
+      <p id="vs" class="vs" hidden></p>
+      <p class="tag">Fly, drive and blast through everything hemp becomes.</p>
+      <form id="go"><label class="vh" for="name">Your name</label><input id="name" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Your name"><button class="btn hot" id="bPlay">Take off</button></form>
+      <nav><button class="lnk" data-go="map">Worlds</button><button class="lnk" id="bDaily">Today’s run</button><button class="lnk" data-go="board">Ranks</button><button class="lnk" data-go="notes">Field notes</button><button class="lnk" data-go="set">Settings</button></nav>
+    </div>
+  </section>
+
+  <section id="map" class="scr sheet" hidden><header><h2>Worlds</h2><button class="btn sm" data-go="title">Back</button></header><p id="rank" class="rank"></p><div id="cards" class="cards"></div></section>
+
+  <section id="ready" class="scr sheet mid" hidden><div class="label"><h2>Hold it like a yoke</h2><div class="how"><div><svg viewBox="0 0 80 60"><g class="wig"><rect x="14" y="14" width="52" height="30" rx="5"/><circle cx="60" cy="29" r="1.6"/></g></svg><b>Tilt</b><span>to steer</span></div><div><svg viewBox="0 0 80 60"><circle class="pul" cx="40" cy="30" r="12"/><circle cx="40" cy="30" r="5" class="f"/></svg><b>Hold</b><span>to lock, let go to lash</span></div><div><svg viewBox="0 0 80 60"><path d="M22 44 40 14l18 30-18-9z"/></svg><b>Boost</b><span>when the ring is full</span></div></div><p id="rdMsg">Your position now becomes the centre.</p><button class="btn hot" id="bTilt">Start with tilt</button><button class="btn sm" id="bDrag">Drag to steer instead</button></div></section>
+
+  <section id="pause" class="scr sheet mid" hidden><div class="label"><h2>Paused</h2><button class="btn hot" id="bResume">Keep going</button><button class="btn" id="bRestart">Start this world again</button><button class="btn" id="bCentre">Recentre tilt</button><button class="btn" data-go="set" data-from="pause">Settings</button><button class="btn" id="bQuit">Leave</button><p class="keys">Arrows steer · Space locks and lashes · Shift boosts · P pauses · M mutes</p></div></section>
+
+  <section id="res" class="scr sheet" hidden><div class="resg"><div class="poster"><canvas id="post" width="1080" height="1350" aria-label="Your score poster"></canvas></div><div class="resr"><p id="rW" class="rank"></p><h2 id="rS" class="num">0</h2><p id="rG" class="grade"></p><ul id="rB"></ul><p id="rR" class="where" aria-live="polite"></p><p id="rF"></p><div class="acts"><button class="btn hot" id="bNext">Next world</button><button class="btn" id="bAgain">Again</button><button class="btn" id="bShare">Challenge a friend</button><button class="btn sm" data-go="title">Home</button></div><p id="rM" class="msg" aria-live="polite"></p></div></div></section>
+
+  <section id="board" class="scr sheet" hidden><header><h2>Ranks</h2><button class="btn sm" data-go="title">Back</button></header><div id="tabs" class="tabs" role="tablist"></div><p id="bM" class="msg"></p><ol id="rows" class="rows"></ol></section>
+
+  <section id="notes" class="scr sheet" hidden><header><h2>Field notes</h2><button class="btn sm" data-go="title">Back</button></header><p id="nC" class="rank"></p><div id="ngrid" class="ngrid"></div></section>
+
+  <section id="set" class="scr sheet" hidden><header><h2>Settings</h2><button class="btn sm" id="setBack">Back</button></header><div class="opts" id="opts"></div><p class="msg">Your progress is kept in this browser. Facts are linked to their sources in Field notes. Not affiliated with any brand or person named in the game.</p></section>
+</main>
+<noscript><p style="color:#fff;padding:20px">BAST OFF needs JavaScript.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

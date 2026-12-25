@@ -1,0 +1,72 @@
+// 4. THE LOOM: a bright cathedral of thread. Surf the cloth as it is being woven.
+import { World, Boss, THREE, U, solid, Geo, H, trs, mat, clamp } from './base.js';
+import { makeMotes } from '../gfx/nature.js';
+import { TYPES } from '../play/entities.js';
+
+const BONE = {
+  top: '#e9dcc4', mid: '#f3e6cd', ridge: '#d8c4a4', ridgeH: 0, sunR: .2, sunI: 1.15, disc: '#e8361f', cloud: [.5, 0, 1, 0],
+  sun: [.1, .28, -1], sunCol: ['#fff0d2', .62], amb: ['#dfe4ee', .62], gnd: ['#c9a27a', .42], rim: ['#ffffff', .3], fogC: ['#ecdcc0', .82], fogS: ['#ffe3bd', .92], fog: .0050, fogFall: .008, bend: .00006, px: [16, .010, 8, .022], lift: '#30201a', gain: [1, 1, 1], bloom: .2, wipe: '#c8321e', rays: .12, sat: 1.22, vig: .5,
+};
+const CLOTH = /* glsl */`float clothY(float x,float s){return 2.3*sin(s*.045+x*.05)+1.5*sin(s*.083-x*.09+1.)+.8*sin(s*.021+x*.13);}`;
+const clothY = (x, s) => 2.3 * Math.sin(s * .045 + x * .05) + 1.5 * Math.sin(s * .083 - x * .09 + 1) + .8 * Math.sin(s * .021 + x * .13);
+const frameGeo = () => { const g = new Geo(); for (const s of [-1, 1]) { g.box(2.2, 46, 3, { at: [s * 27, 12, 0], color: '#8a4f28', grad: '#c98d52' }); g.cyl(1.5, 1.5, 3.6, 18, { at: [s * 27, 20, 0], rot: [Math.PI / 2, 0, 0], color: '#d8b06a' }); } g.box(56, 2.4, 3, { at: [0, 34, 0], color: '#a5653a' }); g.box(56, 1.2, 2, { at: [0, 13, 0], color: '#7a4526' }); for (let i = 0; i < 54; i++) g.cyl(.045, .045, 20, 4, { at: [-26 + i * .98, 23.5, 0], color: '#f7f0e0' }); for (let i = 0; i < 54; i += 3) g.tor(.22, .06, 4, 8, { at: [-26 + i * .98, 17, 0], color: '#c23020' }); return g.build(); };
+const shuttleGeo = () => { const g = new Geo(); g.lathe([[0, -6.5], [.25, -6], [.9, -3.6], [1.25, 0], [.9, 3.6], [.25, 6], [0, 6.5]], 16, { rot: [0, 0, Math.PI / 2], scale: [1, .75, 1], color: '#6a3517', grad: '#b9723a' }); for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(.42, 1.7, 10), { at: [s * 6.6, 0, 0], rot: [0, 0, -s * Math.PI / 2], color: '#c9ccd6' }); g.cyl(.75, .75, 4.4, 14, { at: [0, .75, 0], rot: [0, 0, Math.PI / 2], color: '#e02a18', glow: .15 }); for (let i = 0; i < 12; i++) g.tor(.77, .07, 4, 14, { at: [-2 + i * .36, .75, 0], rot: [0, Math.PI / 2, 0], color: '#ff6a4a' }); return g.build(); };
+/** Robed colossus: folds are carved in the lathe by angle. */
+function giantGeo(col, col2) {
+  const g = new Geo(), robe = new THREE.CylinderGeometry(3.6, 10.5, 38, 72, 26, true), p = robe.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x), t = (y + 19) / 38, r = Math.hypot(x, z); const w = 1 + (Math.sin(a * 11 + Math.sin(t * 5) * .8) * .10 + Math.sin(a * 5 + t * 3) * .07) * (1 - t * .75); const waist = 1 - .30 * Math.exp(-Math.pow((t - .62) / .1, 2)); p.setXYZ(i, Math.cos(a) * r * w * waist * 1.15, y, Math.sin(a) * r * w * waist * .8); } robe.computeVertexNormals();
+  g.add(robe, { at: [0, 19, 0], color: col, grad: col2 }); g.sph(6.4, 26, 12, { at: [0, 37.6, 0], scale: [1.15, .34, .78], color: col2 }); g.cyl(1.4, 1.9, 4, 14, { at: [0, 40.6, 0], color: '#5a3422' }); g.sph(2.9, 20, 16, { at: [0, 44.6, 0], scale: [.86, 1.16, .95], color: '#6b4029' }); g.tor(2.5, .5, 8, 26, { at: [0, 46.2, 0], rot: [Math.PI / 2, 0, 0], color: '#e2b04a', glow: .1 }); g.tor(3.2, .8, 8, 30, { at: [0, 27, 0], rot: [Math.PI / 2, 0, 0], scale: [1.2, .85, 1], color: '#d23a22' });
+  for (const s of [-1, 1]) { const sl = new THREE.CylinderGeometry(1.5, 4.2, 19, 26, 8, true); g.add(sl, { at: [s * 9.4, 29.5, 1.6], rot: [-.28, 0, s * .5], color: col, grad: col2 }); g.cyl(.7, .9, 5, 10, { at: [s * 13.7, 19.6, 4.2], rot: [-.28, 0, s * .5], color: '#6b4029' }); } return g.build();
+}
+const buttonGeo = () => { const g = new Geo(); const sh = new THREE.Shape(); sh.absarc(0, 0, 2.6, 0, 6.283); for (const [x, y] of [[-.7, .7], [.7, .7], [-.7, -.7], [.7, -.7]]) { const h = new THREE.Path(); h.absarc(x, y, .36, 0, 6.283); sh.holes.push(h); } g.add(new THREE.ExtrudeGeometry(sh, { depth: .4, bevelEnabled: true, bevelSize: .15, bevelThickness: .15, curveSegments: 26 }), { color: '#1f3fae', grad: '#4a78e8' }); return g.build(); };
+
+export class Loom extends World {
+  static meta = { id: 'loom', name: 'The Loom', kick: 'Ten thousand threads. One wave.', brief: 'Surf the cloth. Dodge the shuttles.', mode: 'drive', vehicle: 'drive', track: 'loom', length: 3700, speed: 49, y0: 1.9, bounds: [-12.5, 12.5, 1.5, 9], strafe: 20, forkX: 6, forkY: 4, hull: { hull: '#d8c6a2', trim: '#d2301c', dark: '#2a1a14' }, type: '#c4260f', typeGlow: .75, intro: { x: 20, y: 17, ds: 80, look: 0 }, par: 320000, outroUp: 18 };
+  build() {
+    this.palette(BONE);
+    const g = new THREE.PlaneGeometry(1, 1, 90, 170), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setXYZ(i, p.getX(i) * 78, 0, Math.pow(t, 1.8) * 520 - 16); }
+    this.add(new THREE.Mesh(g, mat(/* glsl */`${CLOTH}varying vec2 vQ;varying vec3 vN;varying float vH;void main(){float s=-uCam.z+position.z;float x=position.x;float ed=smoothstep(20.,39.,abs(x));float y=clothY(x,s)+ed*ed*9.;vQ=vec2(x,s);vH=y;float e=.6;vec3 a=vec3(2.*e,clothY(x+e,s)-clothY(x-e,s),0.),b=vec3(0.,clothY(x,s+e)-clothY(x,s-e),-2.*e);vN=normalize(cross(a,b));if(vN.y<0.)vN=-vN;gl_Position=toClip(vec3(x+pathX(s),y,-s));}`,
+      /* glsl */`varying vec2 vQ;varying vec3 vN;varying float vH;
+      vec3 pal(float i){i=mod(i,6.);return i<1.?vec3(.90,.80,.62):i<2.?vec3(.72,.06,.03):i<3.?vec3(.03,.09,.42):i<4.?vec3(.92,.48,.05):i<5.?vec3(.05,.30,.16):vec3(.10,.05,.04);}
+      vec3 motif(vec2 q,float k){float z=mod(k,5.);vec2 g=q/3.2;
+        if(z<1.){float s=floor(q.x/1.7);return pal(mod(s*3.+floor(s/3.),6.));}
+        if(z<2.){vec2 c=floor(g);vec2 f=fract(g)-.5;float d=abs(f.x)+abs(f.y);return d<.22?pal(1.):d<.36?pal(0.):mod(c.x+c.y,2.)<1.?pal(2.):pal(4.);}
+        if(z<3.){vec2 f=fract(g*.5)*4.;vec2 c=floor(f);bool t=(c.x<2.)==(c.y<2.);bool d=mod(floor(f.x+f.y),2.)<1.;return (t||((c.x<2.)?d:false))?pal(5.):pal(0.);}
+        if(z<4.){float w=abs(fract(q.x/6.4)-.5)*6.;float r=floor((q.y+w)/1.9);return pal(mod(r*2.+1.,6.));}
+        vec2 f=fract(g/1.4)-.5;float l=length(f);return l<.16?pal(3.):l<.29?pal(1.):l<.40?pal(0.):pal(2.);}
+      void main(){vec3 v=normalize(vW-uCam);float r=distance(vW,uCam);float k=floor(vQ.y/210.),bl=smoothstep(.93,1.,fract(vQ.y/210.));
+       vec2 id=floor(vQ/.28);float jit=h21(id);vec3 a=motif((id+.5)*.28,k);a=mix(a,motif((id+.5)*.28,k+1.),step(jit,bl));
+       vec2 f=fract(vQ/.28)-.5;float ov=mod(id.x+id.y,2.);float th=ov<.5?1.-3.4*f.x*f.x:1.-3.4*f.y*f.y;float fd=exp(-r*.028);a*=mix(.86,.42+.72*th,fd);a*=.86+.28*jit*fd+.1*(1.-fd);
+       vec3 n=normalize(vN+vec3(ov<.5?f.x:0.,0.,ov<.5?0.:f.y)*.9*fd);
+       vec3 c=lit(a,n,v,.12);c*=.72+.34*smoothstep(-4.,4.,vH);float wv=exp(-pow((fract(vQ.y/120.-uTime*.42)-.5)*18.,2.));c+=a*wv*.55;
+       gl_FragColor=vec4(atmo(c,vW),1.);}`))).frustumCulled = false;
+    // warp threads: ribbons streaming overhead through the heddles
+    const n = 230, tg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1, 1, 70); tg.index = pl.index; tg.attributes.position = pl.attributes.position; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = (i / n - .5) * 60 + (H(i) - .5) * .2; a[i * 4 + 1] = i % 2; a[i * 4 + 2] = H(i, 1); a[i * 4 + 3] = H(i, 2); } tg.setAttribute('iP', new THREE.InstancedBufferAttribute(a, 4)); tg.instanceCount = n;
+    this.add(new THREE.Mesh(tg, mat(/* glsl */`${CLOTH}attribute vec4 iP;varying vec4 vI;varying float vX,vS;void main(){float t=position.y+.5;float s0=floor(-uCam.z/4.)*4.;float s=s0-12.+pow(t,1.6)*420.;vI=iP;vX=position.x;vS=s;float sh=sin(s*.0524+uTime*1.6);float y=14.+(iP.y>.5?1.:-1.)*sh*3.4+iP.z*1.4+pow(abs(iP.x)/30.,2.)*7.;vec3 w=vec3(iP.x+pathX(s),y,-s);float wd=.045+.0011*distance(w,uCam);w.x+=position.x*wd;gl_Position=toClip(w);}`,
+      /* glsl */`varying vec4 vI;varying float vX,vS;void main(){vec3 a=vI.w<.62?vec3(.95,.88,.74):vI.w<.76?vec3(.78,.08,.04):vI.w<.88?vec3(.04,.12,.52):vec3(.95,.55,.08);float tw=.75+.25*sin(vS*9.+vX*5.);float pu=exp(-pow((fract(vS/160.-uTime*.6+vI.z)-.5)*24.,2.));vec3 c=a*(uSky*.5+uSunCol*.75)*tw+a*pu*1.6;gl_FragColor=vec4(atmo(c,vW),1.);}`))).frustumCulled = false;
+    const M1 = solid({ gloss: .3 }); this.strip(frameGeo(), M1, { step: 120, ahead: 420, place: (i, j, m, s) => { trs(m, this.px(s), 0, -s, 0, 0, 0, 1); return true; } });
+    const cols = [['#b32213', '#e8603a'], ['#e7d9ba', '#fff6e2'], ['#14307e', '#4a78d8']]; cols.forEach((c, k) => this.strip(giantGeo(...c), solid({ gloss: .06 }), { step: 270, ahead: 620, behind: 40, place: (i, j, m, s) => { const ss = s + k * 90 + 40, sd = (i + k) % 2 ? 1 : -1; trs(m, this.px(ss) + sd * 47, -7, -ss, 0, sd * -.9, 0, 1.25); return true; } }));
+    this.strip(buttonGeo(), solid({ gloss: .8 }), { step: 74, per: 2, ahead: 330, dynamic: true, place: (i, j, m, s) => { const x = (j ? 1 : -1) * (21 + H(i, j) * 9); trs(m, this.px(s) + x, 8 + H(i, j, 1) * 9 + Math.sin(U.uTime.value + i) * 1.3, -s, U.uTime.value * .6 + i, U.uTime.value * .8 + j, 0, .9 + H(i, j, 2) * .8); return true; } });
+    this.mote(makeMotes({ n: 420, size: .12, color: '#fffaf0', color2: '#ffd8c0', bright: 1, additive: false, stretch: .6, drift: [.5, -.4, 0], spin: 1 }));
+    const s = this.strip(shuttleGeo(), solid({ gloss: .6 }), { step: 1e6, per: 10, place: () => false }); this.strips.splice(this.strips.indexOf(s), 1); this.sh = s.pool;
+  }
+  at(s, x, y, out) { return out.set(this.px(s) + x, clothY(x, s) + y, -s); }
+  tilt(s, x) { return Math.atan((clothY(x + 1, s) - clothY(x - 1, s)) * .5) * .8; }
+  shX(o) { return (o.dir || 1) * clamp((o.s - this.run.s) * .13 * (o.v || 1) - (o.x || 0), -40, 40); }
+  update(dt) { super.update(dt); const m = new THREE.Matrix4(), v = new THREE.Vector3(); this.sh.begin(); for (const o of this.run.obs) if (o.kind === 'shuttle' && !o.gone) { const x = this.shX(o); this.at(o.s, clamp(x, -24, 24), 1.7, v); trs(m, this.px(o.s) + x, v.y, v.z, U.uTime.value * 2, 0, this.tilt(o.s, x), 1.05); this.sh.push(m); } this.sh.end(); }
+  collide(o, x, y) { if (o.gone) return null; const d = Math.abs(x - this.shX(o)); if (y > 4.2) return d < 7 ? 'near' : null; return d < 6.6 ? 'hit' : d < 9 ? 'near' : null; }
+  smash(o) { o.gone = true; const v = this.run.at(o.s + 3, this.run.x, 2, new THREE.Vector3()); this.run.game.fx.pop(v, { n: 50, color: '#e8361f', color2: '#ffffff', leaves: 0, power: 20, vz: -this.run.speed * .8, size: .3 }); this.run.game.audio.fx('pop'); this.run.add(400); }
+  finale() {
+    const r = this.run, grp = new THREE.Group(), blade = (s) => { const g = new Geo(), sh = new THREE.Shape(); sh.moveTo(-.9, -1); sh.lineTo(1.6, -1); sh.lineTo(1.3, 9); sh.lineTo(.0, 17); sh.lineTo(-.6, 9); g.add(new THREE.ExtrudeGeometry(sh, { depth: .7, bevelEnabled: true, bevelSize: .25, bevelThickness: .2 }).translate(0, 0, s * .5), { color: '#aeb6c6', grad: '#f4f7ff', scale: [s, 1, 1] }); g.tor(3.1, .85, 12, 34, { at: [s * -1.9, -8.4, .4], scale: [.86, 1.25, 1], color: '#c8240f' }); g.box(1.6, 5.4, 1.1, { at: [s * -.6, -3.4, .4], rot: [0, 0, s * -.18], color: '#c8240f' }); return new THREE.Mesh(g.build(), solid({ gloss: .95, side: THREE.DoubleSide })); };
+    const A = blade(1), B = blade(-1); grp.add(A, B); const pv = new Geo(); pv.cyl(1.1, 1.1, 2.4, 18, { rot: [Math.PI / 2, 0, 0], color: '#e2b04a' }); grp.add(new THREE.Mesh(pv.build(), solid({ gloss: .9 }))); const op = (b) => b.op ?? .5; const ringAt = (s) => (t, b) => { const o = op(b) * s, x = -1.9 * s, y = -8.4; return [Math.cos(o) * x - Math.sin(o) * y, Math.sin(o) * x + Math.cos(o) * y, 1.4]; };
+    const tip = (s) => (t, b) => { const o = op(b) * s, x = .6 * s, y = 11; return [Math.cos(o) * x - Math.sin(o) * y, Math.sin(o) * x + Math.cos(o) * y, 1.4]; };
+    r.boss = new Boss(r, { name: 'THE FAST FASHION', mesh: grp, parts: [{ at: ringAt(1), r: 1.7, hp: 20 }, { at: ringAt(-1), r: 1.7, hp: 20 }, { at: tip(1), r: 1.3, hp: 14 }, { at: tip(-1), r: 1.3, hp: 14 }, { at: [0, 0, 1.8], r: 1.6, hp: 30, late: true }], lead: 52, y: 13, amp: 8,
+      pose: (b, dt) => { const sn = b.snap > 0; b.op = sn ? .06 : .32 + .24 * Math.sin(b.t * 3.2); A.rotation.z = b.op; B.rotation.z = -b.op; if (b.snap > 0) b.snap -= dt; },
+      attack: (b) => { b.k = (b.k || 0) + 1; b.snap = .35; r.game.audio.fx('lash', 3); if (b.k % 3 === 0) { r.obs.push({ s: r.s + 210, kind: 'shuttle', dir: Math.random() < .5 ? 1 : -1, v: 1, x: r.x * -.4, t: 0 }); return 1.8; } if (b.k % 3 === 1) { const T = TYPES.lint; for (let i = 0; i < 5; i++) r.enemies.push({ k: 'lint', s: b.s, s0: 0, x: (i - 2) * 5, x0: (i - 2) * 5, y: 3 + (i % 2) * 2.4, y0: 3 + (i % 2) * 2.4, r: T.r, size: T.size, hp: T.hp, val: T.val, t: -i * .15, ph: Math.random(), b: 'charge', fire: 0, ft: 1, flash: 0, amp: 1, hold: 1.3, lead: 52, w: new THREE.Vector3(), locked: 0 }); return 2.6; } for (let i = 0; i < 6; i++) r.shoot({ s: b.s - 2, x: b.x + (i - 2.5) * 3, y: b.y - 5 }, 44, 5); return b.hp < .5 ? 1.4 : 2; } });
+  }
+  script() {
+    const r = this.run, S = (f, dir = 1, x = 0, v = 1) => r.hazard(f, 'shuttle', { dir, x, v });
+    r.seedsAt(.03, 'sine', 18, { x: 0, amp: 7 }); r.find(.07, 'canvas', -6, 3, { dy: 9 }); r.wave(.1, 'lint', 'v', 5, { x: 0, y: 3.5 }); S(.135, 1); r.seedsAt(.15, 'arc', 14, { x: 5, y: 2, h: 6 }); r.wave(.18, 'jelly', 'line', 4, { x: 0, y: 5, gap: 6, fire: 3 }); S(.215, -1, 4); r.fork(.25, 0); r.wave(.28, 'lint', 'ring', 7, { x: 0, y: 5, b: 'pace', hold: 5, fire: 2.8 }); r.seedsAt(.31, 'sine', 20, { x: 0, amp: 9 }); r.find(.345, 'water', 7, 3, { dy: 9 });
+    S(.375, 1, -5); S(.385, -1, 5); r.wave(.405, 'bottle', 'line', 5, { x: 0, y: 3, b: 'charge', hold: 1.4, stagger: .35 }); r.ring(.44, 0, 3); r.wave(.455, 'lint', 'snake', 9, { x: 0, y: 4 }); S(.49, 1); r.seedsAt(.505, 'helix', 20, { x: -4, y: 4 }); r.find(.54, 'denim', -7, 3, { dy: 9 }); r.fork(.58, 1); r.wave(.61, 'jelly', 'ring', 6, { x: 0, y: 5, fire: 2.4 }); S(.64, -1); S(.655, 1, 6); r.wave(.68, 'lint', 'v', 7, { x: 0, y: 4, b: 'flank', hold: 5, fire: 2.4 });
+    r.seedsAt(.71, 'sine', 24, { x: 0, amp: 9 }); r.wave(.745, 'bottle', 'ring', 8, { x: 0, y: 5, b: 'charge', hold: 1.3, stagger: .25 }); r.find(.785, 'rope', 6, 3, { dy: 9 }); S(.81, 1, 0); S(.82, 1, -8); S(.83, -1, 0); r.ring(.85, -5, 3); r.wave(.865, 'lint', 'wall', 7, { y: 3.4, fire: 2.2 }); r.wave(.9, 'jelly', 'v', 7, { x: 0, y: 5, fire: 2 }); r.seedsAt(.93, 'helix', 24, { x: 0, y: 4 }); S(.96, -1);
+  }
+}
